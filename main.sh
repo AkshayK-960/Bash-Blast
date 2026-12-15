@@ -51,6 +51,17 @@ can_place() {
     return 0
 }
 
+has_valid_moves() {
+    for((r=0; r<ROWS; r++)); do
+        for((c=0; c<COLS; c++)); do
+            if can_place "$r" "$c"; then
+                return 0
+            fi
+        done
+    done
+    return 1 # check to see if it breaks!!!
+}
+
 # -------------------------
 # Color Codes & Board Array
 # -------------------------
@@ -194,6 +205,14 @@ pick_random_piece
 
 while true; do
     draw_grid
+
+    if ! has_valid_moves; then 
+        printf "GAME OVER! Final Score: $score"
+        printf "Press [Q] to quit..."
+        read -rsn1 key; [[ "$key" == [Qq] ]] && echo "Quitting..."
+        break
+    fi    
+
     IFS= read -rsn1 key
     if [[ "$key" == $'\x1b' ]]; then
         read -rsn2 -t 0.01 arrow
