@@ -8,7 +8,10 @@ COLS=8
 cursor_r=3
 cursor_c=3
 score=0
-help_chance=20
+combo=0
+last_points=0
+help_chance=15
+banner_text=""
 
 # help chance percents: 0% is default, upto 50% is helpful 100% is impossbile to lose with correct moves
 
@@ -19,12 +22,11 @@ SHAPES=(
     "0,0 0,1" # horiontal domino 
     "0,0 1,0" # vertical domino
 
-    "0,0 0,1 0,2" #
+    "0,0 0,1 0,2"
     "0,0 1,0 2,0"
     "0,0 1,0 1,1"
 
     "0,0 0,1 1,0"
-    "0,0 1,0 1,1"
 
     "0,0 0,1 0,2 0,3"
     "0,0 1,0 2,0 3,0"
@@ -196,6 +198,8 @@ YELLOW="\033[48;5;228m \033[48;5;214m \033[48;5;202m \033[0m"
 GREEN="\033[48;5;121m \033[48;5;43m \033[48;5;29m \033[0m"
 PINK="\033[48;5;211m \033[48;5;197m \033[48;5;125m \033[0m"
 LIME="\033[48;5;156m \033[48;5;118m \033[48;5;34m \033[0m"
+FLASH="\033[48;5;231m\033[38;5;232m * \033[0m"
+FLASH_GOLD="\033[48;5;220m\033[38;5;232m + \033[0m"
 
 declare -a board
 for ((i=0; i<ROWS*COLS; i++)); do
@@ -243,21 +247,53 @@ clear_lines() {
         ((full == 1)) && full_cols+=($c)
     done
 
-    for r in "${full_rows[@]}"; do
-        for ((c=0; c<COLS; c++)); do
-            board[$((r * COLS + c))]=0
-        done
-    done
-
-    for c in "${full_cols[@]}"; do
-        for ((r=0; r<ROWS; r++)); do
-            board[$((r * COLS + c))]=0
-        done
-    done
-
     local cleared=$(( ${#full_rows[@]} + ${#full_cols[@]} ))
-    if ((cleared > 0)); then
-        ((score += cleared * 100 * cleared))
+    if (( cleared > 0 )); then
+        ((combo++))
+        local base=$(( cleared * 100 * cleared ))
+        last_points=$(( base * combo ))
+        ((score += last_points))
+
+        if (( combo >= 3 )); then
+            banner_text="Multi Combo! Combo x$combo"
+        elif (( cleared >= 2 )); then
+            banner_text="Multi Clear! x$cleared"
+        elif (( combo == 2 )); then
+            banner_text="Combo x2!"
+        else
+            banner_text="Great!"
+        fi
+
+        for frame in 7 8 7; do
+            for r in "${full_rows[@]}"; do
+                for ((c=0; c<COLS; c++)); do
+                    board[$((r * COLS + c))]=$frame
+                done
+            done
+            for c in "${full_cols[@]}"; do
+                for ((r=0; r<ROWS; r++)); do
+                    board[$((r * COLS + c))]=$frame
+                done
+            done
+            draw_grid 0
+            sleep 0.08
+        done
+
+        for r in "${full_rows[@]}"; do
+            for ((c=0; c<COLS; c++)); do
+                board[$((r * COLS + c))]=0
+            done
+        done
+
+        for c in "${full_cols[@]}"; do
+            for ((r=0; r<ROWS; r++)); do
+                board[$((r * COLS + c))]=0
+            done
+        done
+    else
+        combo=0
+        last_points=0
+        banner_text=""
     fi
 }
 
@@ -265,9 +301,9 @@ clear_lines() {
 # Grid
 # -----
 draw_grid() {
+    local show_ghost=${1:-1}
     tput cup 0 0
     printf "BASH BLAST\033[K\n"
-    printf "Score: %d\033[K\n" "$score"
     printf "Cursor at: (%d, %d)\033[K\n" "$cursor_r" "$cursor_c"
 
     local valid_move=0
@@ -282,16 +318,18 @@ draw_grid() {
             val=${board[$idx]}
 
             local is_ghost=0
-            for offset in $current_shape; do
-                local dr=${offset%,*}
-                local dc=${offset#*,}
-                if (( cursor_r + dr == r && cursor_c + dc == c )); then
-                    is_ghost=1
-                    break
-                fi
-            done
+            if (( show_ghost == 1 )); then
+                for offset in $current_shape; do
+                    local dr=${offset%,*}
+                    local dc=${offset#*,}
+                    if (( cursor_r + dr == r && cursor_c + dc == c )); then
+                        is_ghost=1
+                        break
+                    fi
+                done
+            fi
 
-            if (( r == cursor_r && c == cursor_c )); then
+            if (( show_ghost == 1 && r == cursor_r && c == cursor_c )); then
                 if (( valid_move == 1 )); then
                     printf "%b" "$CURSOR"
                 else
@@ -311,13 +349,21 @@ draw_grid() {
                     4) printf "%b" "$GREEN" ;;
                     5) printf "%b" "$PINK" ;;
                     6) printf "%b" "$LIME" ;;
+                    7) printf "%b" "$FLASH" ;;
+                    8) printf "%b" "$FLASH_GOLD" ;;
                     *) printf "%b" "$EMPTY" ;;
                 esac
             fi
         done
         printf "|\033[K\n"
     done
-
+    if (( combo > 1 )); then
+        printf "Score: %d  |  COMBO x%d (+%d)  %s\033[K\n" "$score" "$combo" "$last_points" "$banner_text"
+    elif (( last_points > 0 )); then
+        printf "Score: %d  (+%d)  %s\033[K\n" "$score" "$last_points" "$banner_text"
+    else
+        printf "Score: %d  (No combo)\033[K\n" "$score"
+    fi
     printf "\033[K\n"
     printf "[WASD/Arrows] Move  [Space] Place  [N] Next Piece  [Q] Quit\033[K\n"
 }
@@ -359,8 +405,16 @@ while true; do
                     dr=${offset%,*}
                     dc=${offset#*,}
                     idx=$(( (cursor_r + dr) * COLS + (cursor_c + dc) ))
-                    board[$idx]=$current_color
+                    board[$idx]=7
                     ((score += 10))
+                done
+                draw_grid 0
+                sleep 0.05
+                for offset in $current_shape; do
+                    dr=${offset%,*}
+                    dc=${offset#*,}
+                    idx=$(( (cursor_r + dr) * COLS + (cursor_c + dc) ))
+                    board[$idx]=$current_color
                 done
                 clear_lines
                 pick_random_piece
