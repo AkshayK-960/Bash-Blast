@@ -127,7 +127,7 @@ generate_helpful_shape() {
                 done
                 candidates+=("${shape% }")
                 candidates+=("${shape% }")
-            fi
+            fi  
         done
     done
 
