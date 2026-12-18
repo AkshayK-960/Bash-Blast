@@ -2,7 +2,7 @@
 
 A terminal block puzzle written in Bash, similar to Block Blast! and 1010!
 
-![Screenshot](screenshot.png)
+![Screenshot](Screenshot.png)
 
 ## Features
 * Fully coded in Bash, has minimal dependencies (check dependencies section for more information)
