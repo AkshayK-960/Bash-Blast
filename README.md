@@ -28,24 +28,23 @@ chmod +x bash_blast.sh
 
 ## How to play & Scoring
 * place blocks using space bar and move using arrow keys / WASD key
-* **+10 points** every time you place a block
+* **+10 points** every time you place a block, bonus if you can clear a row, with combos
 * Place blocks down using space bar
-* If the block is not allowing to place even if it should be possible, it is most likely because there are other pices to the left or down. for example:
+* rerolling a piece costs points now, but you still lose if it comes down to the last block. (because without that it can go on infinitely)
+* If the block is not allowing to place even if it should be possible, it is most likely because there are other pieces to the left or down. for example:
 
 ```
 [][]             []
 
 ```
+
 you can oftentimes move it around and clear a row with it.
 
-**Scoring:**
-$$
-\text{points} = (\text{lines cleared})^2 \times 100 \times \text{combo}
-$$
+
 
 ## Configuration
 You can tweak the game settings directly in code at the top of the script.
 
 * `ROWS`/`COLS` Controls grid dimensions (Default is 8x8)
-* `help_chance` Percentage chance from 1 to 100 hat the next piece is generated to match gaps on the current board. (Default value 15)
+* `help_chance` Percentage chance from 1 to 100 that the next piece is generated to match gaps on the current board. (Default value 15)
 * `SHAPES` Add or remove shapes from the shape pool
